@@ -3,15 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>   </title>
+    <title>منصة مكتب البعاج الذكي</title>
     <style>
         :root { --primary: #0f172a; --accent: #2563eb; --bg: #f1f5f9; }
         body { font-family: sans-serif; margin: 0; background-color: var(--bg); display: flex; flex-direction: column; min-height: 100vh; }
         header { background: var(--primary); color: white; padding: 30px 20px; text-align: center; border-bottom: 6px solid var(--accent); border-radius: 0 0 20px 20px; }
         .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 20px; max-width: 500px; margin: 0 auto; }
-        .card { background: white; border-radius: 15px; padding: 20px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-decoration: none; color: inherit; display: flex; flex-direction: column; align-items: center; border: 1px solid #e2e8f0; }
+        .card { background: white; border-radius: 15px; padding: 20px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-decoration: none; color: inherit; display: flex; flex-direction: column; align-items: center; border: 1px solid #e2e8f0; transition: 0.2s; }
+        .card:active { transform: scale(0.95); }
         .icon { font-size: 30px; margin-bottom: 10px; }
-        .title { font-weight: bold; font-size: 14px; margin-bottom: 8px; }
+        .title { font-weight: bold; font-size: 14px; margin-bottom: 8px; color: var(--primary); }
         .entry-link { color: var(--accent); font-size: 12px; font-weight: bold; border-top: 1px solid #f1f5f9; width: 100%; padding-top: 8px; }
         .law { border-right: 6px solid #ef4444; }
         .agri { border-right: 6px solid #22c55e; }
@@ -22,15 +23,15 @@
 </head>
 <body>
 <header>
-    <div style="font-size: 22px; font-weight: bold;">  </div>
-    <div style="font-size: 13px; opacity: 0.8; margin-top: 5px;">  </div>
+    <div style="font-size: 22px; font-weight: bold;">مكتب البعاج الذكي</div>
+    <div style="font-size: 13px; opacity: 0.8; margin-top: 5px;">نظام إدارة المعاملات - ٢٠٢٦</div>
 </header>
 <div class="dashboard">
-    <a href="court.html" class="card law"><span class="icon"></span><span class="title"> </span><span class="entry-link"></span></a>
-    <a href="agri.html" class="card agri"><span class="icon"></span><span class="title"> </span><span class="entry-link"></span></a>
-    <a href="photos.html" class="card photo"><span class="icon"></span><span class="title"> </span><span class="entry-link"></span></a>
-    <a href="gold.html" class="card gold"><span class="icon"></span><span class="title"> </span><span class="entry-link"></span></a>
-    <a href="id.html" class="card id"><span class="icon"></span><span class="title"> </span><span class="entry-link"></span></a>
+    <a href="court.html" class="card law"><span class="icon">⚖️</span><span class="title">محكمة التحقيق</span><span class="entry-link">دخول</span></a>
+    <a href="agri.html" class="card agri"><span class="icon">🌱</span><span class="title">كتاب الزراعة</span><span class="entry-link">دخول</span></a>
+    <a href="photos.html" class="card photo"><span class="icon">📸</span><span class="title">قالب الصور</span><span class="entry-link">دخول</span></a>
+    <a href="gold.html" class="card gold"><span class="icon">✨</span><span class="title">المربع الذهبي</span><span class="entry-link">دخول</span></a>
+    <a href="id.html" class="card id"><span class="icon">🪪</span><span class="title">تعديل الهوية</span><span class="entry-link">دخول</span></a>
 </div>
 </body>
 </html>
