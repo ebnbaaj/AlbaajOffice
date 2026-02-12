@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=0.5, user-scalable=yes">
+    <title>طباعة 4 هويات (إخفاء الفارغ)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Amiri', serif;
+            background-color: #444;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .controls {
+            background: #fff;
+            padding: 10px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-family: 'Amiri'; font-size: 18px; color: white; }
+        .btn-print { background: #007bff; }
+        .btn-save { background: #28a745; }
+
+        .page-container {
+            padding: 20px 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        #printable-area {
+            width: 210mm;
+            height: 296mm; /* A4 */
+            background: white;
+            padding: 15mm; 
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly;
+            overflow: hidden;
+        }
+
+        /* تنسيق الصف الواحد */
+        .person-row {
+            display: flex;
+            justify-content: center;
+            gap: 10mm;
+            align-items: center;
+            border-bottom: 1px dashed #eee;
+            padding-bottom: 10px;
+            min-height: 5.4cm; /* ارتفاع ثابت لضمان عدم انهيار التصميم */
+        }
+        .person-row:last-child { border-bottom: none; }
+
+        /* تنسيق خانة الصورة */
+        .image-slot {
+            border: 2px dashed #999;
+            background-color: #f9f9f9;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: 0.2s;
+        }
+
+        .image-slot:hover {
+            background-color: #eef;
+            border-color: #007bff;
+        }
+
+        /* عندما تحتوي الخانة على صورة، نجعل الخلفية شفافة */
+        .image-slot.has-image {
+            background-color: transparent;
+            border-style: solid; /* حدود متصلة عادية عند العرض */
+        }
+
+        .size-id { width: 8.6cm; height: 5.4cm; }
+
+        .placeholder-text {
+            color: #555;
+            font-weight: bold;
+            font-size: 16px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .uploaded-img {
+            width: 100%;
+            height: 100%;
+            object-fit: fill; 
+            display: none;
+        }
+
+        input[type="file"] {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .person-label {
+            position: absolute;
+            right: 5mm;
+            font-weight: bold;
+            color: #ccc;
+            writing-mode: vertical-rl;
+        }
+
+        @media print {
+            .controls { display: none; }
+            body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+            #printable-area { margin: 0; padding: 10mm; box-shadow: none; height: 100%; width: 100%; page-break-after: avoid; }
+            
+            /* إخفاء العناصر المساعدة */
+            .person-label { display: none; }
+            .placeholder-text { display: none; }
+            .person-row { border: none; }
+
+            /* القواعد الذهبية لإخفاء الإطارات الفارغة */
+            
+            /* 1. الخانة التي لا تحتوي على كلاس 'has-image' (يعني فارغة) -> تختفي حدودها وخلفيتها */
+            .image-slot:not(.has-image) {
+                border: none !important;
+                background: transparent !important;
+            }
+
+            /* 2. الخانة التي تحتوي على صورة -> تظهر حدودها خفيفة جداً للقص (أو بدون حسب رغبتك) */
+            .image-slot.has-image {
+                border: 1px dotted #ccc !important; /* حدود خفيفة للقص */
+                background: transparent !important;
+            }
+
+            @page { size: A4; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <button class="btn btn-print" onclick="window.print()">طباعة (PDF)</button>
+        <button class="btn btn-save" onclick="saveAsImage()">حفظ صورة</button>
+    </div>
+
+    <div class="page-container">
+        <div id="printable-area">
+            
+            <div class="person-row">
+                <span class="person-label">الشخص 1</span>
+                <div class="image-slot size-id" id="slot_p1_face">
+                    <span class="placeholder-text">الشخص (1) الوجه</span>
+                    <img class="uploaded-img" id="p1_face">
+                    <input type="file" accept="image/*" onchange="loadImage(event, 'p1_face', 'slot_p1_face')">
+                </div>
+                <div class="image-slot size-id" id="slot_p1_back">
+                    <span class="placeholder-text">الشخص (1) الظهر</span>
+                    <img class="uploaded-img" id="p1_back">
+                    <input type="file" accept="image/*" onchange="loadImage(event, 'p1_back', 'slot_p1_back')">
+                </div>
+            </div>
+
+            <div class="person-row">
+                <span class="person-label">الشخص 2</span>
+                <div class="image-slot size-id" id="slot_p2_face">
+                    <span class="placeholder-text">الشخص (2) الوجه</span>
+                    <img class="uploaded-img" id="p2_face">
+                    <input type="file" accept="image/*" onchange="loadImage(event, 'p2_face', 'slot_p2_face')">
+                </div>
+                <div class="image-slot size-id" id="slot_p2_back">
+                    <span class="placeholder-text">الشخص (2) الظهر</span>
+                    <img class="uploaded-img" id="p2_back">
+                    <input type="file" accept="image/*" onchange="loadImage(event, 'p2_back', 'slot_p2_back')">
+                </div>
+            </div>
+
+            <div class="person-row">
+                <span class="person-label">الشخص 3</span>
+                <div class="image-slot size-id" id="slot_p3_face">
+                    <span class="placeholder-text">الشخص (3) الوجه</span>
+                    <img class="uploaded-img" id="p3_face">
+                    <input type="file" accept="image/*" onchange="loadImage(event, 'p3_face', 'slot_p3_face')">
+                </div>
+                <div class="image-slot size-id" id="slot_p3_back">
+                    <span class="placeholder-text">الشخص (3) الظهر</span>
+                    <img class="uploaded-img" id="p3_back">
+                    <input type="file" accept="image/*" onchange="loadImage(event, 'p3_back', 'slot_p3_back')">
+                </div>
+            </div>
+
+            <div class="person-row">
+                <span class="person-label">الشخص 4</span>
+                <div class="image-slot size-id" id="slot_p4_face">
+                    <span class="placeholder-text">الشخص (4) الوجه</span>
+                    <img class="uploaded-img" id="p4_face">
+                    <input type="file" accept="image/*" onchange="loadImage(event, 'p4_face', 'slot_p4_face')">
+                </div>
+                <div class="image-slot size-id" id="slot_p4_back">
+                    <span class="placeholder-text">الشخص (4) الظهر</span>
+                    <img class="uploaded-img" id="p4_back">
+                    <input type="file" accept="image/*" onchange="loadImage(event, 'p4_back', 'slot_p4_back')">
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function loadImage(event, imgId, slotId) {
+            const reader = new FileReader();
+            reader.onload = function() {
+                const img = document.getElementById(imgId);
+                const slot = document.getElementById(slotId);
+                
+                img.src = reader.result;
+                img.style.display = 'block';
+                
+                // إضافة كلاس 'has-image' للخانة لتمييزها
+                slot.classList.add('has-image');
+                
+                // إخفاء النص
+                slot.querySelector('.placeholder-text').style.display = 'none';
+            }
+            if(event.target.files[0]) {
+                reader.readAsDataURL(event.target.files[0]);
+            }
+        }
+
+        function saveAsImage() {
+            // إخفاء كل ما هو غير ضروري
+            const slots = document.querySelectorAll('.image-slot');
+            slots.forEach(s => {
+                if (!s.classList.contains('has-image')) {
+                    s.style.border = 'none'; // إخفاء حدود الفارغ
+                    s.querySelector('.placeholder-text').style.display = 'none'; // إخفاء نص الفارغ
+                } else {
+                    s.style.border = 'none'; // إخفاء حدود الممتلئ (للصورة النظيفة)
+                }
+            });
+
+            const labels = document.querySelectorAll('.person-label');
+            labels.forEach(l => l.style.display = 'none');
+            const rows = document.querySelectorAll('.person-row');
+            rows.forEach(r => r.style.border = 'none');
+
+            const area = document.getElementById('printable-area');
+            html2canvas(area, { scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'هويات_جاهزة.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                
+                // استعادة العرض الطبيعي (اختياري، أو يمكن ترك الصفحة كما هي)
+                location.reload(); // أسهل طريقة لإعادة الصفحة لحالتها الأصلية بعد الحفظ
+            });
+        }
+    </script>
+</body>
+</html>

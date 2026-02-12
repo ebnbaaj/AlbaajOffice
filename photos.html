@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=0.5, user-scalable=yes">
+    <title>طباعة صور (تحكم بالعدد)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Amiri', serif;
+            background-color: #333;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* لوحة التحكم */
+        .controls {
+            background: #fff;
+            padding: 15px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .input-group input {
+            width: 60px;
+            padding: 5px;
+            font-size: 16px;
+            text-align: center;
+            border: 2px solid #007bff;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .btn { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; color: white; transition: 0.2s; }
+        .btn:hover { transform: scale(1.05); }
+
+        .btn-fill { background: #6f42c1; } /* بنفسجي */
+        .btn-print { background: #007bff; } /* أزرق */
+        
+        /* زر رفع الصورة */
+        .upload-btn {
+            position: relative;
+            overflow: hidden;
+            background: #28a745;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+        .upload-btn input {
+            position: absolute;
+            left: 0; top: 0; width: 100%; height: 100%;
+            opacity: 0; cursor: pointer;
+        }
+
+        /* معلومات السعة */
+        .info-text {
+            font-size: 12px;
+            color: #555;
+            margin-top: 2px;
+        }
+
+        /* ورقة A4 */
+        .page-container {
+            padding: 20px 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        #printable-area {
+            width: 210mm;
+            height: 296mm; /* A4 */
+            background: white;
+            padding: 10mm; /* هوامش الورقة */
+            box-sizing: border-box;
+            display: flex;
+            flex-wrap: wrap; /* تكرار الصور */
+            align-content: flex-start; /* البدء من الأعلى */
+            justify-content: flex-start; /* البدء من اليمين */
+            gap: 2mm; /* مسافة القص بين الصور */
+            overflow: hidden; /* قص الزائد */
+        }
+
+        /* تصميم الصورة */
+        .photo-item {
+            position: relative;
+            overflow: hidden;
+            border: 1px dashed #ccc; /* خط قص */
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .empty-msg {
+            width: 100%;
+            text-align: center;
+            margin-top: 50%;
+            transform: translateY(-50%);
+            color: #ccc;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        @media print {
+            .controls { display: none; }
+            body, html { margin: 0; padding: 0; background: white; }
+            #printable-area { margin: 0; padding: 5mm; box-shadow: none; width: 100%; height: 100%; }
+            .photo-item { border: 1px solid #ddd; } /* حدود خفيفة للقص */
+            @page { size: A4; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <div class="upload-btn">
+            <span>📷 اختر الصورة</span>
+            <input type="file" accept="image/*" onchange="loadPhoto(event)">
+        </div>
+
+        <div class="input-group">
+            <label>العرض (سم)</label>
+            <input type="number" id="widthInput" value="3.5" step="0.1" oninput="calculateMaxAndRender()">
+        </div>
+
+        <div class="input-group">
+            <label>الارتفاع (سم)</label>
+            <input type="number" id="heightInput" value="4.5" step="0.1" oninput="calculateMaxAndRender()">
+        </div>
+
+        <div class="input-group">
+            <label>العدد</label>
+            <input type="number" id="countInput" value="1" min="1" oninput="renderPhotos()">
+            <span id="maxInfo" class="info-text">السعة: 0</span>
+        </div>
+
+        <button class="btn btn-fill" onclick="fillPage()">ملء الورقة</button>
+        <button class="btn btn-print" onclick="window.print()">🖨️ طباعة</button>
+    </div>
+
+    <div class="page-container">
+        <div id="printable-area">
+            <div class="empty-msg">ارفع الصورة للبدء</div>
+        </div>
+    </div>
+
+    <script>
+        let currentImageSrc = null;
+        let maxPhotos = 0;
+
+        // دالة رفع الصورة
+        function loadPhoto(event) {
+            const reader = new FileReader();
+            reader.onload = function() {
+                currentImageSrc = reader.result;
+                calculateMaxAndRender();
+            }
+            if(event.target.files[0]) {
+                reader.readAsDataURL(event.target.files[0]);
+            }
+        }
+
+        // دالة حساب السعة القصوى
+        function calculateMaxAndRender() {
+            const wInput = parseFloat(document.getElementById('widthInput').value);
+            const hInput = parseFloat(document.getElementById('heightInput').value);
+            
+            if (!wInput || !hInput) return;
+
+            // أبعاد A4 المتاحة (190x277 ملم)
+            const availWidth = 190; 
+            const availHeight = 277;
+            
+            const itemW_mm = wInput * 10;
+            const itemH_mm = hInput * 10;
+            const gap = 2; // 2 ملم فراغ
+
+            const cols = Math.floor(availWidth / (itemW_mm + gap));
+            const rows = Math.floor(availHeight / (itemH_mm + gap));
+            maxPhotos = cols * rows;
+
+            // تحديث نص السعة
+            document.getElementById('maxInfo').innerText = `السعة القصوى: ${maxPhotos}`;
+
+            // إعادة الرسم
+            renderPhotos();
+        }
+
+        // دالة ملء الورقة
+        function fillPage() {
+            if (maxPhotos > 0) {
+                document.getElementById('countInput').value = maxPhotos;
+                renderPhotos();
+            }
+        }
+
+        // دالة رسم الصور
+        function renderPhotos() {
+            const area = document.getElementById('printable-area');
+            const wInput = document.getElementById('widthInput').value;
+            const hInput = document.getElementById('heightInput').value;
+            let count = parseInt(document.getElementById('countInput').value);
+
+            area.innerHTML = '';
+
+            if (!currentImageSrc) {
+                area.innerHTML = '<div class="empty-msg">ارفع صورة أولاً</div>';
+                return;
+            }
+
+            if (!count || count < 1) count = 1;
+
+            for (let i = 0; i < count; i++) {
+                const div = document.createElement('div');
+                div.className = 'photo-item';
+                div.style.width = wInput + 'cm';
+                div.style.height = hInput + 'cm';
+                
+                const img = document.createElement('img');
+                img.src = currentImageSrc;
+                
+                div.appendChild(img);
+                area.appendChild(div);
+            }
+        }
+    </script>
+</body>
+</html>
